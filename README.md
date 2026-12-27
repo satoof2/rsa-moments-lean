@@ -2,6 +2,10 @@
 
 Lean 4 proofs accompanying Ayu Tukimiya, *Certified Approximation of Random Sequential Adsorption via Discrete Moment Problems*.
 
+[Read the paper (PDF)](paper/main.pdf) · [LaTeX source](paper/main.tex) · [Audited Lean revision](https://github.com/satoof2/rsa-moments-lean/tree/8cc0b6a19224fcc0488ee9615c4ed0cb1ac9ba6f)
+
+To rebuild the paper with Tectonic, run `cd paper && tectonic main.tex`.
+
 The model assigns independent uniform arrival times to vertices. A vertex is accepted if no earlier accepted neighbor blocks it. We study the probability that the root is accepted. The library connects finite regions to this clock model and uses discrete moment bounds to enclose the probability.
 
 ## What the proofs establish

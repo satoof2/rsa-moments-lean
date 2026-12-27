@@ -1,0 +1,995 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=29mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Prob}{\mathbb P}
+\newcommand{\eps}{\varepsilon}
+\setlength{\emergencystretch}{1em}
+\title{Certified Approximation of Random Sequential\\ Adsorption via Discrete Moment Problems}
+\author{Ayu Tukimiya}\date{}
+\newcommand{\latticebounds}{%
+\begin{aligned}
+0.364121811276401252 &\le \rho_{\mathrm{square}}    \le 0.364148474771821777,\\
+0.379139426567828750 &\le \rho_{\mathrm{honeycomb}} \le 0.379139484661390858.
+\end{aligned}}
+\begin{document}
+\maketitle
+\vspace{-1em}
+\begin{abstract}
+We bound the saturation density of random sequential adsorption
+with nearest-neighbor exclusion. For the square and honeycomb lattices,
+respectively, our bounds are
+\[
+\latticebounds
+\]
+The endpoints are rounded outwards.
+We are unaware of sharper rigorous bounds on the saturation density
+of either lattice.
+
+The key step is to express the density as $\E[1/K]$ for a positive
+integer $K$ whose moments are given by the initial derivatives of the
+vacancy probability. This converts the extrapolation to infinite time
+into a discrete moment problem. For maximum degree $d\ge3$, the largest
+width compatible with $N$ derivatives and all degree-based factorial
+moment bounds has $N$th root tending to $(d-2)/(d-1)$. On the two
+lattices, a separate algorithm computes an interval of width $\eps$
+in at most $(1/\eps)^{2+o(1)}$ bit operations.
+\end{abstract}
+
+\section{Introduction}
+In blocking random sequential adsorption, one particle arrives at each
+site. Arrival times are independent and uniform on $[0,1]$. A particle
+stays permanently if all neighboring sites are vacant at its arrival
+and is rejected otherwise.
+The saturation density $\rho$ is the probability that a given site is
+occupied at the end of this process.
+
+\paragraph{Main lattice bounds.}
+Let $\rho_{\mathrm{square}}$ and $\rho_{\mathrm{honeycomb}}$ denote the
+saturation densities on the infinite square and honeycomb lattices.
+Using 22 initial vacancy derivatives for the square lattice and 26 for
+the honeycomb lattice, we obtain
+\begin{equation}\label{lattice}
+\latticebounds
+\end{equation}
+The endpoints are rounded outwards to 18 decimal places.
+Section~\ref{num} derives \eqref{lattice} by combining growth counts
+with lower bounds on local event probabilities. Appendices~\ref{provenance}
+and~\ref{cert} give the enumeration method and exact certificates.
+
+The intervals determine the densities rounded to four and six decimal
+places, respectively, as $0.3641$ and $0.379139$. Both contain the
+Pad\'e estimates $0.3641323(1)$ and $0.37913944(1)$ of Gan and Wang
+\cite{GW}. The uncertainties quoted there are smaller than the errors
+we can guarantee.
+
+\paragraph{From a short-time series to saturation.}
+Why should derivatives at time zero constrain the final density?
+Replaying the arrivals after successive vertex deletions produces a
+positive integer $K$. If $V(t)$ is the probability of vacancy at
+exponential time $t$, the construction in Section~\ref{deletion} gives
+\[
+ \rho=\E[1/K],\qquad \E[K^j]=(-1)^{j+1}V^{(j+1)}(0)
+ \quad(j\ge0).
+\]
+Thus the first $N$ derivatives specify the expectation of every
+polynomial in $K$ of degree below $N$. A polynomial lying below $1/k$
+at every positive integer gives a lower bound on $\rho$, and one lying
+above gives an upper bound. Section~\ref{discrete} solves this finite
+moment problem. Local configurations force some probability mass at
+specific integers. Section~\ref{local} shows how to use this information
+without counting overlapping events twice.
+
+\paragraph{Information and computation.}
+Two questions arise. How much uncertainty remains if only the first
+$N$ derivatives are known? How much work is needed to reach a prescribed
+accuracy when the graph itself is available?
+For fixed maximum degree $d\ge3$, Theorem~\ref{rate} gives the exact
+exponential rate $(d-2)/(d-1)$ of the worst interval width over integer
+laws satisfying all degree-based factorial moment bounds. Whether graph
+laws have the same worst rate remains open. Section~\ref{face} uses
+the faces of the two lattices to strengthen those bounds and constructs
+pairs of distributions that still cannot be distinguished by the
+available data.
+
+With efficient local access to a bounded-degree graph,
+Theorem~\ref{general} gives a deterministic algorithm polynomial in
+$1/\eps$ for an interval of width $\eps$. On the square and honeycomb
+lattices, Theorem~\ref{plane} counts arrival orders in a finite region
+in at most $(1/\eps)^{2+o(1)}$ bit operations. This algorithm uses
+the graph directly and requires no derivative data.
+
+\paragraph{Related work.}
+Caser and Hilhorst \cite{CH} already described increasing lower and
+decreasing upper bounds for nearest-neighbor lattice adsorption and a
+hexagonal lattice calculation. Penrose and Sudbury \cite[after Theorem 6]{PS}
+attribute a honeycomb lower bound of $0.3596$ to them and obtain $3/8$
+there and $1/3$ on the square lattice.
+Caser and Hilhorst's subsequent work \cite{CH2} concerns continuum particles. Our analysis uses
+the vacancy equation of Penrose and Sudbury \cite[Proposition 2]{PS}
+and localization by decreasing paths \cite{Ritchie}. We follow the
+derivative convention of Gan and Wang \cite{GW} to compare the
+enumerated coefficients with their series.
+
+\section{Preliminaries}
+Let $G$ be a simple undirected graph rooted at $o$. Restrict to its
+component and fix an integer degree bound $d\ge3$, possibly loose.
+Process independent uniform clocks on $[0,1]$ in increasing order.
+Write $\rho$ for the final acceptance probability of $o$, hence the mean
+saturation density on a transitive graph. Unit rate Poisson attempts
+give the same decisions at uniform time $u=1-e^{-t}$ since a rejected
+attempt can never succeed later. Write $V(t)$ for root vacancy in
+exponential time.
+
+A given simple path of length $r$ has decreasing clocks with probability
+$1/(r+1)!$. The probability of such a path from a specified vertex is
+at most
+\begin{equation}\label{delta}
+ \delta_r=d(d-1)^{r-1}/(r+1)!,\qquad r\ge1.
+\end{equation}
+Almost surely the recursive search through earlier neighbors is finite
+at every vertex, simultaneously after any deletions since paths can only
+disappear. This defines the process on infinite graphs. Restriction to
+any induced region containing the radius-$r$ ball changes $\rho$ by at
+most $\delta_r$ under common clocks.
+
+For finite $S$ in $H$ let $Q_{H,S}(u)$ denote joint vacancy up to $u$.
+With $S_v=(S\setminus\{v\})\cup N_H(v)$ we have \cite[eq.~(5)]{PS}
+\begin{equation}\label{vac}
+ -Q'_{H,S}(u)=\sum_{v\in S}Q_{H-v,S_v}(u).
+\end{equation}
+Indeed the density of first acceptance in $S$ at $v$ is the probability
+that $S_v$ is vacant when $v$ arrives, since earlier decisions ignore
+$v$. Continuity follows by bounding changes by arrivals in the test set.
+Thus the equation iterates to every finite order.
+
+\section{A deletion construction}\label{deletion}
+Run greedy selection in $H$. Delete the earliest accepted vertex $v$
+in $S$, replace the problem by $(H-v,S_v)$ and replay from the beginning
+with the same clocks. Stop if no vertex of the test set is accepted.
+Let $D(H,S)$ count deletions and put
+\[
+ X=D(G,\{o\}),\qquad J=D(G-o,N_G(o)),\qquad K=1+J.
+\]
+Let $A_i$ count histories starting with $\{o\}$ and adjoining $i$
+successive vertices of the current external vertex boundary, so $A_0=1$.
+
+\begin{theorem}
+The procedure terminates almost surely. We have
+\[
+ Q_{H,S}(u)=\E(1-u)^{D(H,S)},\quad
+ \Prob(X=k)=\Prob(K=k)/k\quad(k\ge1),\quad \rho=\E(1/K).
+\]
+With $F(z)=\E z^J$,
+\begin{align}
+ i!\E\binom Ji=A_i&\le\prod_{h=0}^{i-1}(d+h(d-2)),\label{bound}\\
+ -V'(t)&=e^{-t}F(e^{-t}),\quad
+ m_i:=\E K^i=(-1)^{i+1}V^{(i+1)}(0).\label{mom}
+\end{align}
+\end{theorem}
+\begin{proof}
+For $v\in S$ with clock $s$, the first deletion is $v$ precisely when
+the child problem has no acceptance in $S_v$ up to $s$, by the same
+earlier decisions as in \eqref{vac}. Deletion times increase strictly.
+Tracing who exposed each vertex gives increasing paths from the initial
+set. The union bound $|S|\delta_r$ and local finiteness give termination.
+
+Fix a list of $k$ choices legal by test-set membership alone. Inserting
+the vertices back in reverse order shows that exactly this complete
+list occurs if and only if its clocks increase and the terminal test
+set stays vacant in the residual graph. The latter depends only on the
+other clocks. Conditional on a positive-probability list its times are
+therefore uniform order statistics. The probability all exceed $u$ is
+$(1-u)^k$, also for the empty list. Given a complete child list of
+length $k-1$, the independent root arrives before all entries with
+probability $1/k$. Exactly then $X=k$, otherwise $X=0$.
+
+After deleting a connected set from the root the test set is its external
+boundary. Each addition consumes one candidate and exposes at most
+$d-1$ others. Iterating \eqref{vac} on the child at zero gives $A_i$
+up to sign since every terminal vacancy at zero equals one. Differentiate
+the generating function first for $0<u<1$ and use monotone convergence
+as $u\downarrow0$ to identify the factorial moment. Finally
+$V(t)=\E e^{-tX}$ and all moments are finite by \eqref{bound}.
+\end{proof}
+
+Set $a=d-2$, $\gamma=d/a$, $q=a/(a+1)$ and $R=1/q$. Positive summation
+of the binomial expansion yields
+\begin{equation}\label{mgf}
+ F(1+s)\le (1-as)^{-\gamma},\qquad 0\le s<1/a .
+\end{equation}
+Thus $F$ is analytic for $|z|<R$. The inputs $m_0,\ldots,m_{N-1}$
+and $A_0,\ldots,A_{N-1}$ are equivalent by triangular basis change.
+
+\subsection{Support and tails}
+On $\mathbb Z^2$ use all horizontal unit edges and all vertical unit
+edges for the square lattice. For the honeycomb retain only vertical
+edges going up from even $x+y$. Take $o=(0,0)$.
+
+\begin{proposition}
+A positive integer $k$ belongs to the support of $K$ exactly when some
+connected $k$-set $B$ containing $o$ has external boundary $S$ covered
+by neighbors of a finite independent set $I$ outside $B\cup S$.
+On both lattices every $k$ occurs and
+$-\log\Prob(K\ge k)=\Theta(k)$ as $k\to\infty$.
+\end{proposition}
+\begin{proof}
+Use the complete lists for $X$. Terminal vacancy requires an accepted
+blocker for each boundary vertex. Conversely order $B$ parent first
+along a spanning tree and require each witness in $I$ to precede all
+its residual neighbors. These compatible inequalities have positive
+probability and force terminal vacancy.
+
+On the square lattice take the first $k$ vertices from the origin along
+$(i,i),(i+1,i)$ in increasing $i$. The two-sided path is the induced
+strip $x-y\in\{0,1\}$. For each boundary point on the path use the next
+point beyond it. For boundary points in layers $-1,2$ take neighbors
+in layers $-2,3$, respectively. Layer differences and path distances
+ensure independence. On the honeycomb take $(x,0)$ for $0\le x<k$,
+witnesses $(-2,0),(k+1,0)$ and, for each vertical boundary point $(x,y)$,
+the point $(x+1,y)$. These last witnesses are spaced at least two apart
+within each row and avoid the columns of the end witnesses.
+
+Equation \eqref{mgf} gives the exponential upper tail. For the reverse
+bound use square boxes of side $L_0=2$, $L_m=2L_{m-1}+6$ in vertices
+with root at the lower left. Reserve an outer frame of thickness two
+and a central cross of thickness two. This skeleton is connected even
+on the honeycomb since each two-column strip has a vertical edge between
+consecutive rows. Span it by any tree and attach the lower left corner
+of each of the four recursive boxes by its leftward edge. At size two
+span the entire box. If $s_v$ counts descendants including $v$, the
+skeleton at scale $i$ has at most $12L_i$ vertices with $s_v\le L_i^2$.
+Hence
+\[
+ \sum_v\log s_v\le\sum_{i=0}^m4^{m-i}12L_i\log(L_i^2)=O(L_m^2).
+\]
+Require all $n=L_m^2$ box clocks below $1/2$, the external boundary
+above $1/2$, and parents earlier than children. Conditional on the clock
+ranges the order probability is $\prod_v s_v^{-1}$ by recursion on
+independent relative subtree orders. The event thus has probability
+at least $\exp(-O(n))$. The earliest remaining box vertex is exposed
+and has no earlier remaining neighbor. Thus $K\ge X\ge n$. The least
+such $n\ge k$ is at most $25k$.
+\end{proof}
+
+\section{Exact discrete optimization and termination}\label{discrete}
+Here we impose only finitely many moments. On bounded support the
+transformation $\Prob(X=k)=p_k/k$ for $k>0$, with $p_k=\Prob(K=k)$
+and remaining mass at zero, gives $\E X^j=m_{j-1}$ for $j\ge1$.
+Then $\rho$ is the probability of the union of the events $X\ge i$,
+putting the problem in the setting of \cite{Pre}. For consecutive
+moments see also \cite[Theorem 4.4]{IKLS}. We give a termination argument
+allowing missing degrees and unbounded support.
+
+\begin{theorem}\label{opt}
+Given $0=e_1<\cdots<e_n=h$ integral and rational
+$b=(1,b_2,\ldots,b_n)$, a rational algorithm decides whether
+$\E v(K)=b$, $v(x)=(x^{e_i})_{i=1}^n$, is possible on the positive
+integers. If so it returns the infimum and supremum of $\E(1/K)$
+and decides attainment.
+\end{theorem}
+\begin{proof}
+For $n=1$ the range is $(0,1]$. Otherwise take the cone $C$ generated
+by $v(k)/k^h$ and their limit $u=(0,\ldots,0,1)$. The generators
+form a compact set in the plane of last coordinate one, so the cone
+is closed and contains every actual moment vector. Any $n$ distinct
+finite columns are independent by Descartes' rule of signs.
+
+Run two searches in parallel, increasing the largest node or absolute
+integer coefficient. First enumerate nonnegative representations on
+$n$ finite columns and accumulate the nodes carrying positive weights.
+Once $n$ distinct nodes occur, averaging gives an interior representation.
+Conversely an interior point lies inside a small simplex in $C$. Approximate
+its vertices by finite conic combinations preserving strict containment.
+Thus the point is interior already in a finite truncation. There one can
+reserve small positive weights on $n$ independent columns. The remaining
+argument uses the full feasible weight polytope on that truncation, since
+it is bounded by normalization, and each vertex has independent support
+(otherwise perturb in both directions). Decomposing into vertices and
+padding supports with zeros proves that enumeration succeeds.
+
+Second, seek a nonzero integer polynomial $c\cdot v(x)$ nonnegative
+on positive integers with $c\cdot b\le0$. Its leading coefficient must
+be positive and the Cauchy root bound reduces testing to finitely many
+integers. Any feasible law must be concentrated on the integer zeros,
+at most $n-1$ in number. Solve the full system there, giving either
+infeasibility or the unique law. For exterior or boundary points,
+separation or support gives such a real polynomial. Preserve its degree
+bound, integer zero equalities and any equality at $b$. This rational
+linear subspace admits arbitrarily close rational approximations.
+Keep the leading coefficient bounded away from zero and all others
+bounded, giving a uniform root bound. Strict signs on the remaining
+finite test set persist. Clear denominators to finish the second search.
+
+For interior $b$, append $1/k$ to $v(k)$ before scaling and append zero
+to $u$. The extended closed cone has a compact fiber over $b$, since
+the last moment fixes total scaled weight. Its endpoints are sharp.
+Indeed mix a relaxed representation with a proportion $\eta>0$ of
+the interior finite representation above. Replace the remaining
+coefficient $D$ of $u$ by weight $D/L^h$ at integer $L$. The resulting
+moment errors are $O(1/L)$ and can be canceled by the fixed invertible
+matrix of positive columns, preserving positivity for large $L$. Let
+$L\to\infty$ and then $\eta\downarrow0$.
+
+For a relaxed endpoint $y$, let $\sigma=1$ at the minimum and $-1$
+at the maximum. There exists $c$ satisfying
+\[
+ \sigma(1/k-c\cdot v(k))\ge0,\quad -\sigma c_n\ge0,\quad c\cdot b=y .
+\]
+Indeed separate $(b,y-\sigma\delta)$ from the extended cone with unit
+normals nonnegative on the cone and take a subsequential limit as
+$\delta\downarrow0$. The objective component has sign $\sigma$ and
+cannot vanish by interiority of $b$. Normalize to obtain the display.
+The solution set is compact since an unbounded sequence normalized by
+its norm would similarly support $C$ at $b$.
+
+Choose an extreme solution and let $t$ be its last nonzero index
+($y>0$ since finite mass is one). The polynomial $1-xc\cdot v(x)$
+has at most $t$ positive roots counting multiplicities. If fewer than
+$t$ integers are contacts, perturb the first $t$ coefficients in a
+nonzero direction preserving all contacts. Small perturbations of
+either sign preserve feasibility of the inequalities by the uniform
+root bound argument. Both remain optimal by weak duality and averaging,
+a contradiction. Thus there are $t$ simple contacts. Starting positive
+at zero, signs alternate, forcing consecutive pairs for the lower
+bound and an initial $1$ followed by consecutive pairs for the upper.
+
+Enumerate such sets for all $t\le n$ by increasing maximum. Interpolate
+the first $t$ coefficients at the contacts and test the inequalities.
+By equality in the integrated bound only contacts and possibly $u$
+can carry weight. Solve the first $t$ equations on the contacts
+(if $t=n$ the infinity inequality is strict). Check nonnegative weights,
+the remaining equations and the dual value, allowing only a nonnegative
+deficit in degree $h$ when $t<n$. The preceding argument guarantees
+success on both sides. Uniqueness on the contacts proves attainment
+exactly for zero deficit.
+\end{proof}
+
+For consecutive inputs and contact set $T$ of size $t$ the interpolant is
+\begin{equation}\label{poly}
+ P(x)=\prod_{b\in T}(x-b),\quad H(x)=\frac{1-P(x)/P(0)}x,\quad
+ 1/k-H(k)=\frac{P(k)}{kP(0)} .
+\end{equation}
+Here $P(k)\ge0$ for positive integers. The sign of $P(0)$ determines
+the side.
+
+\section{Optimal exponential rate with all factorial bounds}
+Let $\mathcal F_d$ consist of all laws of nonnegative integer $J$
+satisfying \eqref{bound} at every order, interpreting $A_i$ as the
+factorial moment. Define $W_N$ as the supremum of the difference in
+$\E[1/(1+J)]$ between two such laws agreeing on $A_0,\ldots,A_{N-1}$.
+The class contains every graph law above. Its definition continues
+to restrict unknown moments beyond the observations.
+
+\begin{theorem}\label{rate}
+For fixed $d\ge3$ there are positive constants depending only on $d$ with
+\[
+ c_d\,q^N/(N+1)\le W_N\le C_d N^{\gamma-1}q^N,\qquad
+ \lim_{N\to\infty} W_N^{1/N}=q=\frac{d-2}{d-1}.
+\]
+\end{theorem}
+\begin{proof}
+For $q<c<1$ put $z=(1-x)/(1-c^2x)$. The identity
+$cz=(c-cx)/(1-c(cx))$ gives a disk automorphism in scaled coordinates.
+Thus $G(x)=F(z)$ on $|x|<1/c$ is bounded by
+$B=((1-q)/(1-q/c))^\gamma$ by \eqref{mgf}. Write $G=\sum g_jx^j$.
+Cauchy's estimate gives $|g_j|\le Bc^j$. Since $z(0)=1$, $g_0=1$ and
+\begin{equation}\label{gj}
+ g_j=\sum_{i=1}^j\frac{(-1)^i A_i}{i!}(1-c^2)^i
+ \binom{j-1}{i-1}c^{2(j-i)}\qquad(j\ge1)
+\end{equation}
+by expanding $(z-1)^i$. Integrate the series using
+\[
+ \rho=\int_0^1 F(z)\,dz
+ =\int_0^1G(x)\frac{1-c^2}{(1-c^2x)^2}\,dx .
+\]
+The tail from $N$ is bounded before weighting by $Bc^Nx^N/(1-c)$,
+so the integrated error is at most
+\begin{equation}\label{error}
+ E_N=\frac{Bc^N}{(1-c)(1-c^2)(N+1)}.
+\end{equation}
+The first $N$ coefficients agree. Taking $c=q(1+1/N)$ for sufficiently
+large $N$ gives the upper bound from $2E_N$.
+
+For the converse set $\lambda=\min(1,\gamma-1)>0$ and consider
+\[
+ F_\pm(z)=\frac{1-q}{1-qz}\ \pm\
+ \lambda(1-q)\left(\frac{q(1-z)}{1-q^2z}\right)^N .
+\]
+The power is bounded by one on $|z|<1/q$ by the same disk identity,
+so its $j$th coefficient has absolute value at most $q^j$. Both series
+are nonnegative coefficientwise and equal one at $z=1$. Their binomial
+moments for $i\ge1$ are bounded by $(1+\lambda)a^i$, since the geometric
+law has binomial moments $a^i$. This suffices because
+$1+\lambda\le\gamma\le\prod_{h=0}^{i-1}(\gamma+h)/i!$.
+The zero of order $N$ at one gives identical inputs. Their integrals
+differ by at least
+$2\lambda(1-q)q^N\int_0^1(1-z)^N\,dz$, proving the result.
+\end{proof}
+The construction requires no graph realization. The lower bound addresses
+every rule using only these data on $\mathcal F_d$. Neither its transfer
+to attainable graph laws nor the same upper rate for unrestricted
+finite moment fibers follows from the proof.
+
+\section{Deterministic bit complexity}
+Take $\eps=2^{-b}$, $b$ a positive integer, and $L=\log(1/\eps)$.
+The output is a rational interval of width at most $\eps$.
+Assume distinct vertices have unique sortable binary names and that
+name lengths and the bit cost of listing neighbors within distance $m$
+are polynomial in $m+1$, uniformly for the graph family considered.
+All logarithms are natural.
+
+\begin{theorem}\label{general}
+For fixed $d$, time $(1/\eps)^p\,\mathrm{poly}(L)$ suffices, where
+\[
+ \alpha=\frac{(d-1)^{d-1}}{(d-2)^{d-2}},\qquad
+ p=\frac{\log\alpha}{\log R}.
+\]
+\end{theorem}
+\begin{proof}
+Use \eqref{gj} with the above rational $c$ for $N$ large enough that
+$c\le(1+q)/2$. Replace $\gamma$ in $B$ by $3\ge\gamma$ for a rational
+upper bound $\widehat B$ and use it also in \eqref{error}. For each
+$j<N$ integrate $x^j$ against the weight by the finite sum
+\[
+ (1-c^2)\sum_{k=0}^{N-1}\frac{(k+1)c^{2k}}{j+k+1}.
+\]
+The omitted amount is at most $c^{2N}$ by geometric summation. Add
+$\widehat B c^{2N}/(1-c)$ to the error radius. Increase $N$ until twice
+the resulting radius is at most $\eps$. Since $\widehat B=O_d(N^3)$
+and $c^N\le e q^N$, this requires at most
+$(L+2\log L)/\log R+O_d(1)$ terms as $L\to\infty$.
+All sums use polynomially many rationals of polynomial bit length,
+even using products of their individual denominators.
+
+Compute $A_j$ by storing connected sets of size $j+1$ containing the
+root, weighted by their history counts. Start with unit weight.
+Send each weight once to each extension by a distinct boundary vertex,
+sort the resulting vertex lists and merge equal sets by addition.
+The sum at each level is $A_j$. Each weight has $O_d(N\log(N+1))$ bits.
+
+Order neighbor ports by name. Encode a deterministic breadth-first
+spanning tree by occupied child slots in breadth-first order, with
+$d$ slots at the root and $d-1$ elsewhere, omitting the parent port
+and padding missing ports. Decoding from the root reconstructs the set.
+Thus the number at level $j$ is at most
+$\binom{d+(d-1)j}{j}=O_d(\alpha^j)$, by the binomial probability
+bound with success probability $1/(d-1)$. Extension and merge sorting
+cost polynomial overhead per set, including the logarithm of the list
+length. Summing gives $\alpha^N\mathrm{poly}(N)$ as claimed.
+\end{proof}
+
+\begin{theorem}\label{plane}
+On the square and honeycomb lattices a deterministic algorithm uses
+at most $(1/\eps)^{2+o(1)}$ bit operations as $\eps\downarrow0$.
+\end{theorem}
+\begin{proof}
+Choose the least $r\ge1$ with $2\delta_r\le\eps$. Stirling's formula
+and minimality give $r\log r=L+O(r)$ for large $L$. The diamond
+$|x|+|y|\le r$ contains the ball on either lattice and has
+$M=1+2r(r+1)$ vertices. We compute its exact root probability and
+enlarge by $\delta_r$ on each side.
+
+Scan in increasing lexicographic order of $(x+y,x)$. Retain processed
+vertices with an unprocessed neighbor. Only the current and previous
+diagonals can contribute. On diagonal $s$ the range of $x$ is
+$[\lceil(s-r)/2\rceil,\lfloor(s+r)/2\rfloor]$. After processing
+through $x=b'$ on that diagonal, remaining active vertices on the
+previous diagonal have $x\ge b'$, since forward edges keep $x$ or
+increase it by one. The current left endpoint is at least the previous
+one, so counting the prefix and suffix gives at most $r+2$ retained
+vertices, including the possible overlap in column $b'$.
+
+After $i$ steps count permutations of the processed vertices with
+guessed acceptance labels. For each retained vertex store its rank
+among \emph{all} $i$ vertices, its label, and whether it has an earlier
+accepted processed neighbor. Require the root label to be accepted.
+Insert the next vertex in each of the $i+1$ gaps, shifting ranks,
+and try each permitted label. All previously processed neighbors
+are retained. Reject adjacent accepted labels and update both ends'
+earlier-neighbor flags by rank comparison. Forget every vertex with
+no future neighbor, including the new vertex if applicable, requiring
+each forgotten rejection to have a true flag. Sum weights of identical
+states, starting with the empty permutation of weight one.
+
+Insertion preserves all old relative orders. Forgotten vertices have
+no future edges and their positions are accounted for by full ranks,
+so each counted history admits exactly the transitions specified.
+Conversely deleting vertices in reverse scan order recovers a unique
+insertion history for each labeled permutation. At completion independence
+and an earlier accepted neighbor for every rejection force the unique
+greedy labels by induction in arrival order. The final weight divided
+by $M!$ is therefore the required finite probability.
+
+There are at most $(4M)^{r+2}$ states per layer since the retained
+set is deterministic. Weights are at most $2^M M!$. Insertion,
+arithmetic and sorting add polynomial factors in $M$, giving log time
+at most $2r\log r+O(r)=(2+o(1))L$.
+\end{proof}
+This argument uses no moment input. For $d=3$ Theorem~\ref{general}
+also gives $p=2$, while for $d=4$ it gives $p\simeq4.710$.
+
+\section{Lattice constraints from terminal vacancy}\label{local}
+For connected $B$ containing the root, let $p(B,j)$ be the probability
+of $j$ deletions starting from $(G-B,\partial B)$, where $\partial B$
+is the external boundary. Equation \eqref{vac} or conditioning on the
+first choice in the complete-list formula gives
+\[
+ (j+1)p(B,j+1)=\sum_{v\in\partial B}p(B\cup\{v\},j).
+\]
+In particular $p(\{o\},k-1)=\Prob(K=k)$. Keeping one history to a
+witnessed set of size $k$ gives the following quantitative constraint.
+
+\begin{proposition}\label{floor}
+On either lattice a pair $B,I$ as in the support criterion gives
+\[
+ \Prob(K=k)\ge \ell_k=
+ \frac{d^{\mathbf 1_{\{k>1\}}}}{(k-1)!(d+1)^{|I|}},
+\]
+where $d$ is the actual degree.
+\end{proposition}
+\begin{proof}
+Condition on witness times $t_b$. Each neighboring site must arrive
+later than all its adjacent witnesses for every witness to be a local
+minimum. The conditional factor is the minimum of the corresponding
+$1-t_b$, at least their product. Multiply over sites and integrate
+to get at least $(d+1)^{-|I|}$ for terminal vacancy. In the recursion
+keep the chosen child at each stage. The first sum for $k>1$ consists
+of $d$ equal terms by symmetry fixing the root (rotations of the
+regular square or hexagonal tiling). The successive divisors multiply
+to $(k-1)!$.
+\end{proof}
+
+Set unlisted floors to zero. Subtract $\sum_k\ell_k\delta_k$ from the
+law, where here $\delta_k$ denotes a unit atom. The residual moments
+are $b_j=m_j-\sum_k\ell_k k^j$. Applying \eqref{poly} to this positive
+measure gives the endpoint candidate
+\begin{equation}\label{candidate}
+ \sum_k\ell_k/k+\sum_{j=0}^{t-1}[x^j]H(x)\,b_j
+ =\E H(K)+\sum_k\ell_k\frac{P(k)}{kP(0)} .
+\end{equation}
+Missing a contact at even one witnessed integer gives a strict gain.
+
+\subsection{Combining terminal events}
+Write $S=\partial D$ for a deleted shape $D$, and let $q_D$ be the
+probability that $S$ stays vacant in $G-D$. Iterating the recursion gives
+\[
+ \Prob(K=k)=\frac1{(k-1)!}\sum_{|D|=k}h_D q_D,
+\]
+where $h_D$ counts histories ending in the congruence class of $D$.
+This is a linear identity. It needs no disjointness between histories.
+Within a shape, however, two sufficient events for vacancy may overlap.
+
+Let $C=\partial S\setminus D$. For an independent set $W\subset C$
+covering $S$ by adjacency, require each member to precede all its
+neighbors. The probability $L(W)$ of these simultaneous local minima
+is one for the empty set and zero for a nonindependent set. Otherwise
+\[
+ L(W)=\frac{\sum_{w\in W}L(W\setminus\{w\})}{|W\cup\partial W|}.
+\]
+Indeed the earliest clock in this union must belong to $W$, after
+which the remaining order is uniform. Intersections use unions of
+center sets. On the square lattice we retain a cover only for a positive
+increment $L(W)-\sum_{A}L(W\cup A)$, summing over previously retained
+covers. The union bound proves validity even when the search stops
+early, as for $k=7,\ldots,11$. Each cover must still cover all of $S$.
+
+On the honeycomb expand the product over $s\in S$ of the Boolean
+disjunctions of neighboring local-minimum indicators by inclusion and
+exclusion. For $k=8,\ldots,12$ the calculation uses rational arithmetic.
+For $k=13,15,16,17$ it rounds down in units of $2^{-56}$. The error in
+$L(W)$ for nonempty $W$ is at most $2|W|-1$ units by induction.
+The recursion averages with total weight at most one. Multiplication
+of independent factors on disjoint closed neighborhoods adds at most
+their errors plus one unit for rounding. Subtracting an extra $2|W|$
+units per negative nonzero term therefore suffices.
+
+Two further constructions allow one center $b$ to have a unique earlier
+neighbor $x$ outside $S$, blocked by a still earlier local minimum $y$.
+Then $b$ is accepted before its neighbors in $S$. In the first construction
+fix a cover and a private neighbor $s\in S$ for each eligible $b$ in it.
+Require all other cover members to be local minima, $y$ to be earliest
+among the neighbors of $x$, and $s$ to precede all other candidate centers
+adjacent to it. Thus no local minimum covers $s$, and the exceptional
+center, its earlier neighbor and the blocker are unique. These disjoint
+increments apply at square sizes 5 and 6 and honeycomb sizes 8 through 10.
+
+The second construction on honeycomb sizes 8 through 12 requires the
+local minima to fail to cover $S$, but to succeed upon adding $b$.
+Use $x$ at distance three and a blocking local minimum at distance four
+from $D$, counting the union over blockers. For fixed $b$ the choices
+of $x$ are disjoint. Choose in advance a family of centers with disjoint
+neighbor sets in $S$. Their events are disjoint because the nonempty
+uncovered set would have to lie in both neighbor sets. Finite clock
+comparisons can be evaluated by counting compatible orders and dividing
+by the factorial of the number of clocks. The two constructions may
+overlap, so for each $k$ we add only the larger available aggregate
+increment to the local-minimum bound. In the data the second
+construction wins all three comparisons at sizes 8 through 10.
+The floors are subtracted before choosing contacts. Thus a change
+in one mass can also change the interpolating polynomial.
+
+\section{Certificates for the lattice bounds}\label{num}
+To prove \eqref{lattice}, use the counts, mass floors and contacts
+in Appendix~\ref{cert}. For a lower bound, each consecutive pair
+$r,r+1$ contributes a nonnegative factor $(k-r)(k-r-1)$ at integer
+$k$. For an upper bound the extra contact at $1$ reverses the sign
+of $P(k)/P(0)$ on the positive integers. Applying \eqref{candidate}
+and rounding the rational values outwards gives the first and last
+rows below. The middle row holds the honeycomb floors fixed and omits
+the 26th derivative.
+\begin{center}\small
+\begin{tabular}{lrll}
+\toprule
+Lattice & $N$ & Lower & Upper\\
+\midrule
+Square &22&0.364121811276401252&0.364148474771821777\\
+Honeycomb &25&0.379139370695043424&0.379139484661390858\\
+Honeycomb &26&0.379139426567828750&0.379139484661390858\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{proposition}
+For laws on positive integers subject only to the listed floors and
+$N$ moments starting at degree zero, the exact endpoints are sharp.
+For even $N$ only the lower endpoint is attained. For $N=25$ only
+the upper endpoint is attained.
+\end{proposition}
+\begin{proof}
+For each side solve $\sum_{x\in T}w_x x^j=b_j$ for $0\le j<t$.
+The rational checks in Appendix~\ref{cert} give strictly positive weights. When $t=N$,
+adding back the floors attains equality. Otherwise $t=N-1$ and
+$D=b_t-\sum w_x x^t>0$. Equality would require residual support on
+$T$, contradicting this deficit. At integer $M>\max T$ place weight
+$D/P(M)$ and subtract $D/((M-x)P'(x))$ from each $w_x$.
+Lagrange interpolation preserves all lower moments, and integrating
+$P$ gives the missing correction $D$. For large $M$ positivity holds
+and the signed objective gap is $D/(MP(0))$ by \eqref{poly}.
+\end{proof}
+
+At fixed honeycomb mass floors, adding the 26th derivative reduces
+the interval width from $1.140\cdot10^{-7}$ to $5.809\cdot10^{-8}$.
+The honeycomb upper certificate uses only 25 contacts at both orders.
+The extra moment changes attainment even though its upper endpoint
+stays fixed.
+
+The lattice laws have infinite support, so they lie strictly inside
+the intervals. Sharpness here concerns the finite constraints alone.
+We next ask how much the range can shrink when constraints on every
+higher moment are included.
+
+\section{Face constraints and attainable precision}\label{face}
+The degree class in Theorem~\ref{rate} ignores short cycles. We now
+derive additional inequalities specific to the two tilings. These
+inequalities also constrain moments beyond the enumerated orders.
+
+\begin{proposition}
+Let $g=4,6$ for the square and honeycomb respectively. Define
+\[
+ P_g(h)=\sum_{j=0}^{g-1}2^{\min(j,g-2)}h^j/j!,\quad
+ H(t)=\int_0^t C(s)\,ds,\quad B(t)=P_g(H(t))-\frac{2t^{g-1}}{(g-1)!},
+\]
+where $C=B$ for squares and $C(t)=1+\int_0^t B(s)\,ds$ for hexagons.
+Then $A_i\le U_i=i![t^i]BC$ for every $i$. The radius of $F$ about
+zero is at least $1.63544268828129$ and $2.11529439770824$,
+respectively, using the integer sums below.
+\end{proposition}
+\begin{proof}
+Select black squares in a checkerboard coloring, or one face color in
+a proper three-coloring of the triangular dual (use $i-j$ modulo three
+in a basis at $60^\circ$). In the latter case the remaining edges form
+a matching. Each vertex belongs to two blocks, a block being a selected
+face or a remaining edge. Unfold from the root into fresh copies,
+attaching the other block at every new vertex. Incident edges project
+bijectively. Lift each addition along the edge from its oldest previous
+neighbor. Projection recovers the history, giving an injection.
+
+Within a face entered at one vertex, successive additions take either
+end of the remaining path, with only one choice at the last step.
+A vertex born at time $s$ contributes $C(t-s)$ for growth in its
+outgoing block. Integrating over $j$ ordered birth times gives
+$H(t)^j/j!$ by symmetry. This is exponential counting since a fixed
+order has simplex volume $t^i/i!$ for $i$ additions. An edge block
+allows zero or one addition followed by face growth.
+
+In each face branch exclude two histories consisting solely of a chain
+of $g-1$ steps. Start along either incident face edge and follow the
+unselected face on its other side. Each successive step enters a new
+block, since around that face the squares belong to distinct black
+blocks or hexagon edges alternate with matching edges. The last vertex
+projects to a neighbor of the entrance, older than its proposed parent.
+The unique route to this copy therefore contradicts the lifting rule.
+Proper subbranches are too short to have been excluded already.
+This accounts for the subtraction in $B$. Interleaving the two root
+branches gives $BC$. For example, at orders 3 and 5 respectively the
+unpruned bounds $184,2504$ become $180,2502$.
+
+The polynomial differential systems have analytic local solutions with
+nonnegative coefficients by the counting argument. Since $H'\ge1$,
+every finite height $h$ has an inverse time $\tau(h)$. Indeed, bounded
+$H$ at a finite radius would bound $B,C$ and allow analytic continuation
+through the positive endpoint, impossible for a nonnegative series
+(expand there and interchange the nonnegative Taylor sums).
+Put $V_4=P_4$, $V_6^2=1+2\int_0^h P_6(v)\,dv$ with positive root,
+and $T(h)=\int_0^h dv/V_g(v)$. At height $h$ the speeds satisfy
+\[
+ C(\tau(h))=V_4(h)-\tau(h)^3/3\quad(g=4),\qquad
+ C(\tau(h))^2=V_6(h)^2-\int_0^h\tau(v)^5\,dv/30\quad(g=6),
+\]
+the latter by differentiating $C^2$ in height. Thus $\tau\ge T$.
+
+On $[0,30]$ use mesh $10^{-4}$. Bound speed above using the right
+endpoint for $V_g$ and lower sums for $T$ through the left endpoint
+in the subtractions. For the integral use left rectangles. With
+$L=g!10^{4g}$ round each subtracted contribution down to multiples of
+$1/L$ and square roots up to that grid. Round each time increment down
+to multiples of $10^{-14}$. The resulting lower sums for $\tau(30)$
+are $0.63544268828129$ and $1.11529439770824$ (see
+\texttt{radius.py}). Without the subtractions the same grid gives
+$0.63375633206440$ and $1.11525086793531$.
+Finally $F(1+t)=\sum_i A_it^i/i!$ by nonnegative summation, proving
+the radius bounds.
+\end{proof}
+
+For laws satisfying these caps, the disk argument in
+Theorem~\ref{rate} applies with the uniform bound $P_g(30)V_g(30)$
+and $c$ the reciprocal of the certified radius. Thus the upper limits
+of the $N$th roots of the corresponding worst widths are at most
+$0.611455240$ and $0.472747435$. This gives no matching lower rate.
+
+\subsection{A finite-data obstruction}
+Impose all the caps $U_i$ in addition to the finite constraints of
+Section~\ref{num}. Take $\eps=10^{-7}$ for square and $10^{-8}$ for
+honeycomb as comparison scales suggested by \cite{GW}. Two feasible
+laws in each case give the following separations, rounded down.
+\begin{center}
+\begin{tabular}{rrr}
+\toprule
+$N$ & Largest support point in the pair & Difference in $\E(1/K)$ divided by $2\eps$\\
+\midrule
+22 &121&117.664\\
+25 &86&4.542\\
+26 &90&2.195\\
+\bottomrule
+\end{tabular}
+\end{center}
+For each residual support in \texttt{precision\_round3.txt}, solve the
+$N$ moment equations on its $N$ nodes and restore the floors.
+The rational checks in \texttt{check.py} verify nonnegativity, total
+mass, every supplied moment and all caps through one less than the
+maximum support point. Higher falling powers of $K-1$ vanish.
+Consequently no single estimate has error at most $\eps$ uniformly
+over this relaxation. None of these witnesses has integral next
+factorial moment, as a lattice history count would require. The
+separation neither rules out more accurate lattice estimates nor
+establishes sharpness under all caps.
+
+\section{Discussion}
+The distinction between depth and moment order can already be seen
+on the six-cycle and the infinite chain. The first five inputs coincide:
+up to four additions each boundary offers two choices. Yet the radius-three
+ball gives $4/9$ on the cycle and $179/420$ on the chain. Indeed the
+first cycle arrival leaves a three-vertex path with expected count $5/3$.
+For the chain each three-site arm has endpoint vacancy
+$1-u+u^2/2-u^3/6$ by \eqref{vac}, and integrating its square gives the
+second value. This example also cautions against comparing truncations
+solely by their index.
+
+The minimax bounds differ by a polynomial factor. It remains open whether
+graph laws exhibit the same worst exponential rate. Further lattice constraints could enforce consistency between different terminal shapes. The time
+bound for the planar algorithm allows large memory use. Reducing the
+rank information while preserving exact permutation multiplicities
+is a separate algorithmic question.
+
+\subsection*{Scope of the Lean formalization}
+The Lean~4 library \texttt{RsaMoments} formalizes selected results.
+For source code and build instructions, see
+\url{https://github.com/satoof2/rsa-moments-lean}.
+The verification reported here used
+\href{https://github.com/satoof2/rsa-moments-lean/tree/8cc0b6a19224fcc0488ee9615c4ed0cb1ac9ba6f}{commit \texttt{8cc0b6a}}.
+All 168 modules passed kernel replay, and the axiom audit found only
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}.
+
+For Theorem~\ref{rate}, \texttt{RateLower.optimal\_rate}
+proves both bounds and the root limit for laws subject to all the
+factorial moment bounds. The lower bound concerns this class of laws;
+it does not establish a matching lower bound for graphs.
+
+For Theorems~\ref{general} and~\ref{plane}, the cost bounds refer to
+an explicit model of bit operations. The Lean functions return an
+interval representation together with a charge. The proofs relate the
+returned values to the mathematical intervals and bound the charges.
+The model accounts for binary arithmetic, sequential list operations,
+the stopping search and output. It excludes the overhead of computing
+the charges themselves and interpreting the output as rational numbers.
+The bounds concern the specified operations and do not estimate the
+running time of compiled Lean code.
+
+For Theorem~\ref{general}, \texttt{OracleAccess.NameLocalOracle}
+states the local assumption preceding the theorem. The graph has
+maximum degree at most $d$ and injective binary names. A primitive
+maps a name to the list of names of its neighbors, with a charge at
+least the total length of the binary names plus one delimiter per
+name and a final terminator. Name lengths and these charges are at
+most $C(m+1)^e$ within distance $m$ of the root, for constants $C$
+and $e$ common to the family. The algorithm reads the root name and
+otherwise works only with names returned by the primitive. In the
+module \texttt{GeneralFullBits}, the theorem
+\texttt{GeneralAlgorithm.theorem5\_full\_bits} fixes, for $d\ge3$, $K$ and $k$
+depending on $d$, $C$ and $e$ only. For every such graph and every
+$b\ge1$ it proves that the algorithm returns an unreduced rational
+center and a nonnegative unreduced radius with positive denominators,
+that the limit of the ball probabilities lies within the radius of
+the center, that twice the radius is at most $2^{-b}$, and that the
+total charge is at most $(1/\eps)^pK(L+1)^k$. The neighbor primitive
+enters through its charge and is not implemented.
+
+For Theorem~\ref{plane}, the module \texttt{PlaneFullBits} decides
+adjacency on the square and honeycomb lattices from coordinate
+differences and parity, so no external neighbor primitive is used.
+The function \texttt{PlaneFullBits.solve} returns both endpoints as
+signed numerators over a common positive denominator, without
+reduction. Its charge also covers coordinate arithmetic in the
+diagonal scan, construction and decoding of rank codes, insertion,
+rejected branches and merging of equal states. Each scan step is
+charged for fixed-width slots whether or not they are used.
+With $r$ and $M$ as in the proof of Theorem~\ref{plane},
+\texttt{PlaneFullBits.solve\_budget} bounds the total charge by
+$(4M)^{r+18}$. For independent uniform arrival times,
+\texttt{theorem6\_full\_square} and
+\texttt{theorem6\_full\_honeycomb} prove that the root
+probability lies in the returned interval, whose width is at most
+$2^{-b}$ for every $b$, and that for every $\eta>0$ the total charge
+is at most $(1/\eps)^{2+\eta}$ for all sufficiently large $b$.
+
+For Section~\ref{num}, Lean checks the three interval certificates,
+including outward rounding, for any probability law satisfying the
+specified moment equalities and mass lower bounds. Applying these
+certificates to the lattices still requires the higher-order history
+counts and the terminal-event estimates as inputs. Independently,
+Lean verifies the first ten counts on each lattice and proves, for
+independent uniform arrival times,
+\[
+ \rho_{\mathrm{square}}\ge \frac{17132383}{47713050}>\frac13,
+ \qquad
+ \rho_{\mathrm{honeycomb}}\ge \frac{57677}{152880}>\frac38.
+\]
+
+\clearpage
+\appendix
+\section{Complete solution of the finite moment problem on the chain}
+On the infinite chain $A_i=2^i$ for all $i$, hence $J$ is Poisson with
+mean two by expansion at one, and $\rho=(1-e^{-2})/2$, consistent
+with \cite[Theorem 12]{PS}. Put $B_1=1$ and for $n\ge2$ define
+\[
+ B_n=\sum_{i=0}^{n-1}\frac{(-2)^i}{(i+1)!}+
+ \frac{(-2)^n}{2(n+1)!}.
+\]
+\begin{proposition}
+With $n\ge2$ inputs and no other restrictions the endpoints are
+$B_n$ (attained) and $B_{n-1}$ (unattained), with even subscripts
+lower. The width for $n\ge3$ is $2^{n-2}(n-1)/(n!(n+1))$.
+For one input the range is $(0,1]$.
+\end{proposition}
+\begin{proof}
+Use the candidate generating polynomial
+\[
+ G_n(z)=\sum_{i=0}^{n-1}\frac{2^i(z-1)^i}{i!}
+              +\frac{2^{n-1}(z-1)^n}{n!}.
+\]
+Its derivatives through $n-1$ match at one. The coefficient of $z^j$
+divided by $2^j/j!$ is, for $h=n-j$,
+$\sum_{r=0}^{h-1}(-2)^r/r!+(-2)^h/(2h!)$.
+For $h=0,\ldots,5$ these are $1/2,0,0,1/3,0,1/5$.
+For $h\ge6$ the partial sum is at least $1/15$ by alternating
+remainders and the last half term has magnitude at most $32/720$.
+Thus this is a law with $K$ supported on
+$T_n=\{1,\ldots,n-2\}\cup\{n,n+1\}$. Its integral is $B_n$.
+Equation \eqref{poly} certifies the claimed side, also for $T_1=\{1\}$
+using the point mass at one.
+
+On adding one more input the deficit for $T_n$ is $\E P(K)>0$ under
+the true law by full support, precluding equality. Mix an arbitrarily
+small positive fraction of the true law into the attaining law before
+applying the far-point correction of Section~\ref{num} with the remaining
+deficit. This ensures positive reserves even at zero-weight contacts.
+Taking the far point to infinity and then the fraction to zero proves
+sharpness at the next order. Subtraction gives the stated width.
+\end{proof}
+
+\section{Enumeration of growth histories}\label{provenance}
+The history recurrence of Theorem~\ref{general} suffices for independent
+regeneration. To reproduce the larger counts economically, merge shapes
+under lattice symmetries including translations preserving the graph.
+Root marks can be dropped after initialization since continuations depend
+only on the deleted set of the growth history. Each representative
+sends its full weight along every distinct boundary choice. Orbit
+multiplicities are already included in the weight.
+
+The square computation merged shapes under reflections and axis
+interchange, partitioned at size 16 into eight groups and counted six
+more additions. The honeycomb computation used integer triples of
+sum zero or one, with unit increases from the zero layer and the reverse
+edges. This is the hexagonal tiling: projection perpendicular to
+$(1,1,1)$ gives three equal edge directions at $120$ degrees and the
+zero layer is the triangular translation lattice. A breadth-first
+membership code with ordered axes was used through size 19
+(5,000,593 shapes). At size 20 two groups were formed, with five
+further choices for order 25 and six for order 26. Only counts from
+the split size onward are summed. For the first two of six choices,
+nonadjacent vertices were counted in one order with weight two:
+both were already available and the resulting set is identical.
+Adjacent choices retain their legal orders. The code records membership
+of each neighbor not already discovered, so the rooted shape can be
+reconstructed. Merging fewer equivalent shapes only affects speed.
+
+For a shortcut common to both lattices let $p$ be boundary size,
+$e_v$ the number of neighbors of boundary vertex $v$ beyond the closed
+growth neighborhood, and $d_z$ the number of boundary neighbors of
+such an exterior $z$. Write $E=\sum e_v$. The counts for one, two and
+three further steps are
+\[
+ p,\quad p(p-1)+E,\quad
+ p(p-1)(p-2)+(3p-3)E+\sum_v e_v^2+\sum_z d_z(d-2d_z).
+\]
+Indeed choosing $v$ replaces $p$ by $p-1+e_v$ and adds
+$\sum_{z\sim v,\ z\ {\rm exterior}}(d-2d_z)$ to $E$ because newly
+exposed neighbors are independent on these triangle-free lattices.
+Summing the two-step formula gives the third. Further steps can simply
+be expanded recursively. The growth bound \eqref{bound} gives total
+counts at most $2^{21}22!$ and $27!/2$, fitting unsigned 128-bit sums.
+
+Converting the counts by
+$m_{n-1}=\sum_{j=1}^n \genfrac\{\}{}{}{n}{j}A_{j-1}$, with braces denoting Stirling
+numbers of the second kind, agrees with all 45 monomer entries in
+\cite[Tables I and II]{GW} after multiplying by $(-1)^n$.
+This identity follows by expanding $K^n$ in falling powers and dividing
+by $K$. The entries are derivatives, with no further factorial scaling.
+
+The additional signed derivatives are
+\begin{align*}
+ V_{\rm sq}^{(22)}(0)&=1062165084376895913179648861,\\
+ V_{\rm hc}^{(25)}(0)&=-127893758618679054590947853146,\\
+ V_{\rm hc}^{(26)}(0)&=4106791100884214143609917156514.
+\end{align*}
+
+\paragraph{An alternative enumeration.}
+A second implementation uses the brick representation of the honeycomb
+and a depth-first traversal on both lattices. To select a starting
+vertex and orientation, maximize the tuple of centered coordinate
+projections over vertices and lattice frames. Break ties by minimizing
+the traversal code. For each direction except the edge to the parent,
+record whether the traversal descends to a new vertex. Decoding these
+bits from the origin reconstructs the shape, so a code cannot merge
+noncongruent sets.
+
+The second implementation groups the first three of the last six
+additions by their unordered set. If all three belong to the initial
+boundary, all six orders work. With two on the boundary the third
+must follow one of its neighbors, giving three orders if it touches
+one of the pair and four if it touches both. With just one on the
+boundary it must come first, followed by two of its neighbors in
+either order or by a chain in one order. Triangle-freeness separates
+these cases. We update degrees on the closed neighborhood and use
+the three-step identity above for the remaining choices.
+
+Both implementations give the same 48 growth counts in
+Appendix~\ref{cert}. The second uses $13\,079\,255$ square shapes
+at size 16 and $14\,448\,984$ honeycomb shapes at size 20.
+
+\clearpage
+\section{Certificate data}\label{cert}
+The following counts, floors and contacts determine all exact endpoints
+by \eqref{candidate}. In particular
+$\E H(K)=\sum_{i<t} A_i\Delta^i H(1)/i!$ by Newton interpolation
+with forward difference $\Delta$. The accompanying program
+\texttt{check.py} evaluates the endpoints in rational arithmetic
+using both this formula and the moment equations.
+\input{inputs}
+\clearpage
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
