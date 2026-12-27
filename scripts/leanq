@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""One Lean library per project. Shared compiler slots and exclusive final audit."""
+import fcntl, hashlib, os, subprocess, sys, tomllib
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+os.chdir(Path(__file__).resolve().parents[1])
+root, = [lib["name"] for lib in tomllib.loads(Path("lakefile.toml").read_text())["lean_lib"]]
+locks = Path(os.getenv("LEANQ_HOME") or Path.home()/".cache/leanq")/"locks"
+locks.mkdir(parents=True, exist_ok=True)
+held = []
+
+def lock(name, shared=False, probe=False):
+    fd = (locks/name).open("a")
+    try:
+        fcntl.flock(fd, (fcntl.LOCK_SH if shared else fcntl.LOCK_EX) | fcntl.LOCK_NB)
+    except BlockingIOError:
+        if probe:
+            return False
+        print(f"{name} busy, no job queued", file=sys.stderr)
+        sys.exit(75)
+    if probe:
+        fd.close()
+        return True
+    held.append(fd)
+    return fd
+
+def lake(*args):
+    subprocess.run(["scripts/lake", *args], check=True, pass_fds=tuple(fd.fileno() for fd in held))
+
+def replay(module):
+    lake("env","lean","--run","scripts/Replay.lean",module)
+
+def main(args):
+    cmd, *targets = args or ["help"]
+    project = "project-" + hashlib.sha256(os.fsencode(os.getcwd())).hexdigest()[:16]
+    if cmd == "status":
+        lake("--status")
+        for name in ("audit", project):
+            print(name, "no exclusive job" if lock(name, True, True) else "exclusive job active")
+        return
+    if cmd in ("build","check") and targets and all(
+        t.startswith(root+".") and all(s.isidentifier() for s in t.split("."))
+        and Path(*t.split(".")).with_suffix(".lean").is_file() for t in targets):
+        guard = lock(project, True)
+        lake("build", *dict.fromkeys(targets))
+        return
+    if cmd != "final" or targets:
+        sys.exit(f"usage: scripts/leanq check {root}.Module ... | final | status")
+    guard = lock(project)
+    audit = lock("audit")
+    modules = [root] + [".".join(p.with_suffix("").parts) for p in sorted(Path(root).rglob("*.lean"))]
+    lines = Path(root+".lean").read_text().splitlines()
+    missing = [m for m in modules[1:] if not any(p+m in lines for p in ("import ","public import "))]
+    if missing:
+        sys.exit("Missing root imports: " + ", ".join(missing))
+    lake("build", *modules)
+    lake("env","lean","--run","scripts/Audit.lean",root,*modules)
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(replay, modules))
+    print(f"Final passed: {len(modules)} modules")
+
+try:
+    main(sys.argv[1:])
+except subprocess.CalledProcessError as e:
+    sys.exit(e.returncode or 1)
